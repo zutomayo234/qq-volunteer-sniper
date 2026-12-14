@@ -1,0 +1,135 @@
+# ============================================================================
+# qq-volunteer-sniper 配置文件
+# 复制本文件为 config.yaml 后填写。只有 profile 和 qq 是必须改的。
+# 正则写在单引号里，反斜杠不需要转义。
+# ============================================================================
+
+# ---------------------------------------------------------------------------
+# 1) QQ 机器人（OneBot 11 正向 WebSocket，推荐 NapCatQQ）
+#    机器人用小号！把小号拉进志愿群，不要用主号。
+# ---------------------------------------------------------------------------
+qq:
+  ws_url: "ws://127.0.0.1:3001"   # NapCat 正向 WebSocket 地址
+  access_token: ""                # NapCat 里配置的 token（没配就留空）
+  group_ids: []                   # 只监听这些群号，例如 [123456789]；留空 = 所有群（不建议）
+  ignore_self: true               # 忽略机器人自己发的消息
+  text_keywords: []               # 可选：图片消息的附带文字必须包含任一关键词才处理，例如 ["志愿", "报名"]
+  handle_text_url: false          # 可选：true = 也识别群里的文字链接（默认只处理图片二维码）
+  url_allow_regex:                # handle_text_url 开启时生效，只处理匹配这些域名的链接；留空 = 不限制
+    - 'wjx\.(cn|top)'
+    - 'jsform\.com'
+    - 'docs\.qq\.com/form'
+    - 'f\.kdocs\.cn'
+    - 'wj\.qq\.com'
+  dedupe_seconds: 600             # 同一个链接在 N 秒内只提交一次（防止重复报名）
+
+# ---------------------------------------------------------------------------
+# 2) 我的信息：键名会被下面的 match_rules 引用；可自由加自定义字段
+# ---------------------------------------------------------------------------
+profile:
+  name: "张三"
+  student_id: "20230001"
+  phone: "13800000000"
+  qq: "1000000000"
+  email: "1000000000@qq.com"
+  gender: "男"
+  grade: "2023级"
+  college: "计算机学院"
+  major: "软件工程"
+  class: "软工2301"
+  # 自定义示例：dorm: "3栋502"  然后在 match_rules 加一条 field: dorm 的规则
+
+# ---------------------------------------------------------------------------
+# 3) 字段匹配规则：正则 -> profile 的键（或字面量 value）
+#    匹配顺序：先在 name/id/placeholder/autocomplete/type 上找，再退到标签和邻近文字
+#    写死某个值用：  - { pattern: "校区", value: "主校区" }
+# ---------------------------------------------------------------------------
+match_rules:
+  - { pattern: '姓\s*名|真实姓名|^name$|^xm$|^xingming$|^realname$|student_?name', field: name }
+  - { pattern: '学\s*号|学籍号|student[_\-]?(id|no|number)|^xh$|^sno$|^stu_?(id|no)$', field: student_id }
+  - { pattern: '手\s*机|电\s*话|联系方式|联系电话|phone|mobile|^tel$|^tel_?no$|^sjh$', field: phone }
+  - { pattern: '邮\s*箱|e-?mail', field: email }
+  - { pattern: '性\s*别|^gender$|^sex$', field: gender }
+  - { pattern: '年\s*级|^grade$', field: grade }
+  - { pattern: '学\s*院|系\s*别|college|^school$', field: college }
+  - { pattern: '专\s*业|^major$', field: major }
+  - { pattern: '班\s*级|^class$|^bj$', field: class }
+  - { pattern: '(^|\W)qq(号|号码)?(\W|$)|^qq$|^qq_?num', field: qq }
+
+# ---------------------------------------------------------------------------
+# 4) 选择题（单选/多选/下拉）选项偏好
+#    按顺序匹配选项文字；都不中时默认选第一项（fill.choice_default: first）
+#    field: 用 profile 里该键的值作为偏好（如性别）
+#    prefer: 关键词列表，按顺序优先
+#    multi: true 仅对多选组生效：勾选所有包含任一关键词的选项
+# ---------------------------------------------------------------------------
+choice_rules:
+  # 注意：规则从上往下【先命中先用】，更具体的规则要写在前面
+  - { pattern: '可参与|空闲|多选', prefer: ["周一", "周二"], multi: true }
+  - { pattern: '性\s*别|^gender$|^sex$', field: gender }
+  - { pattern: '年\s*级', field: grade }
+  - { pattern: '时\s*段|时\s*间|场\s*次|批\s*次|日\s*期', prefer: ["上午", "下午"] }  # ★ 改成你想抢的时段关键词
+  - { pattern: '校\s*区|地\s*点|服务点|岗\s*位|志愿岗位|意向', prefer: ["主校区"] }     # ★ 改成你的偏好
+
+# ---------------------------------------------------------------------------
+# 5) 精确覆盖：自动匹配不理想时，对某些站点/字段写死
+#    先用 `python sniper.py probe <链接>` 生成 probe_report.yaml 查看 selector
+#    action 可选：fill | select | check | click | click_text
+# ---------------------------------------------------------------------------
+overrides:
+  fields: []
+  # 示例 1：按 id 填固定值
+  # - { url_regex: 'wjx\.cn|wjx\.top', selector: '#q1', action: fill, value: '{{name}}' }
+  # 示例 2：按文字点选自定义样式的单选（问卷星 .ui-radio 这类没有原生 input 的）
+  # - { url_regex: 'wjx\.cn|wjx\.top', selector: '.ui-radio', action: click_text, text: '男' }
+  # 示例 3：下拉框按偏好选
+  # - { selector: '#slot', action: select, prefer: ['上午', '下午'] }
+  # 示例 4：直接点击某个按钮
+  # - { selector: '#submit_button', action: click }
+
+# ---------------------------------------------------------------------------
+# 6) 填表 / 提交行为
+# ---------------------------------------------------------------------------
+fill:
+  headless: true                  # false = 显示浏览器窗口，方便观察调试
+  browser_channel: ""             # ""=自动（自带 Chromium → 本机 Chrome → Edge）；也可写 "chrome" / "msedge"
+  slow_mo_ms: 0
+  wait_until: "domcontentloaded"  # 页面加载完成标准；想更快可改 "commit"（配合 form_wait_ms 等控件出现）
+  nav_timeout_ms: 8000            # 打开页面超时
+  form_wait_ms: 2500              # 等表单控件出现的最长时间
+  submit_wait_ms: 5000            # 点击提交后等"成功/失败"信号的最长时间
+
+  # 提交按钮文字（越靠前优先级越高；会排除含 submit_negative_texts 的按钮，如"重置/取消"）
+  submit_texts: ["提交报名", "立即报名", "立即提交", "确认提交", "提交", "报名", "确定", "确认", "完成"]
+  submit_negative_texts: ["重置", "清空", "取消", "返回", "上一步", "保存草稿", "暂存", "关闭", "删除", "退出", "登录"]
+
+  # 判定"提交成功"的文案（提交后才新出现的才算，页面静态说明文字不会误判）
+  success_texts: ["提交成功", "报名成功", "提交完成", "申请成功", "感谢您的参与", "感谢参与",
+                  "感谢填写", "已收到您的", "已提交", "填写完成", "问卷已提交", "报名已完成"]
+  # 判定"名额已满/已截止"的文案
+  closed_texts: ["名额已满", "人数已满", "已满员", "报名已结束", "报名结束", "已截止", "已抢完",
+                 "名额不足", "库存不足", "活动已结束", "问卷已停止", "已停止收集", "来晚了"]
+  # 表单校验错误关键词（页面错误提示元素出现内容，或这些词新出现在正文里）
+  error_texts: ["请填写", "请选择", "不能为空", "必填", "格式不正确", "请输入正确", "请输入有效",
+                "已提交过", "请勿重复提交", "重复提交"]
+  # 可选：跳转到匹配这些正则的 URL 也视为成功（默认空 = 只认文案）
+  success_url_regex: []
+  unknown_as_success: false       # 提交后既没成功也没失败信号时，是否当作成功（默认 false，会截图让人工确认）
+  check_required_single_checkbox: true   # 必填的单个复选框（如"我已阅读并同意…"）自动勾选
+  overwrite_existing: false       # 页面上已经预填了内容的输入框是否覆盖
+  choice_default: first           # 选项组没有任何偏好命中时：first=选第一项 | skip=不选
+  screenshot_on_unknown: true     # 结果未知/失败时保存现场截图到 run_logs/shots/
+  block_resources: ["image", "media", "font"]   # 拦截的资源类型（加速；若表单依赖图片/字体渲染可清空）
+  ignore_https_errors: false
+  viewport: { width: 1280, height: 900 }
+  user_agent: ""                  # 留空用默认
+  extra_headers: {}
+  locale: "zh-CN"
+  timezone: "Asia/Shanghai"
+
+# ---------------------------------------------------------------------------
+# 7) 运行时
+# ---------------------------------------------------------------------------
+runtime:
+  log_dir: "run_logs"             # 日志、结果 results.jsonl、失败截图 shots/（相对配置文件所在目录）
+  print_snapshot: false

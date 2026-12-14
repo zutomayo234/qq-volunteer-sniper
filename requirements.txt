@@ -1,0 +1,11 @@
+# 运行依赖（Python 3.10+，实测 3.13）
+aiohttp>=3.9          # QQ 机器人 WebSocket 客户端 + 图片下载 + 可视化面板服务端
+playwright>=1.45      # 浏览器自动化填表
+pillow>=10.0          # 图片处理
+zxing-cpp>=2.2        # 二维码解码（主后端）
+PyYAML>=6.0           # 配置
+qrcode>=7.4           # 可视化面板：登录二维码 / 测试二维码 / 手机访问二维码
+
+# 可选（不装也能跑，装了会自动作为二维码解码兜底）
+# opencv-python-headless>=4.8
+# pyzbar>=0.1.9

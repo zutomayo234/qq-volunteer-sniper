@@ -1,0 +1,48 @@
+# ===== 个人配置与密钥（绝对不要提交）=====
+config.yaml
+config.yaml.bak
+config.yaml.*.bak
+gui/settings.yaml
+gui/.app_token
+gui/.napcat_cred
+.venv/
+.venv-*/
+.env
+*.pem
+*.key
+*.keystore
+*.jks
+
+# ===== 构建产物 / 缓存 =====
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+android/build/
+android/app/build/
+android/keystore/
+dist/
+*.apk
+*.idsig
+*.aab
+*.zip
+.venv/
+
+# ===== 运行数据 / 日志 =====
+run_logs/
+*.log
+probe_report.yaml
+gui/tmp/
+gui/.app_window_profile/
+.tmp_otherpc*/
+tmp/
+
+# ===== 无关的环境/工具临时目录 =====
+.github/modernize/
+tools/.github/
+
+# 本机隐私词表 / 测试二维码图片
+tools/.privacy_words.txt
+测试二维码.*

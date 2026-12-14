@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>志愿突击 · VolunteerSniper 控制台</title>
+<meta name="theme-color" content="#080d17">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+  <!-- ======================= 侧边栏 ======================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">⚡</div>
+      <div>志愿突击<small>VolunteerSniper 控制台</small></div>
+    </div>
+    <nav id="nav">
+      <button data-tab="dash" class="active"><span class="ico">🎯</span>仪表盘</button>
+      <button data-tab="config"><span class="ico">🧩</span>信息与配置</button>
+      <button data-tab="account"><span class="ico">🔐</span>账号登录</button>
+      <button data-tab="groups"><span class="ico">👥</span>群组监听</button>
+      <button data-tab="tools"><span class="ico">🧰</span>工具箱</button>
+      <button data-tab="wechat"><span class="ico">💬</span>微信接入</button>
+      <button data-tab="guide"><span class="ico">📖</span>使用教程</button>
+      <button data-tab="settings"><span class="ico">⚙️</span>设置</button>
+    </nav>
+    <div class="side-status" id="sideStatus">
+      <div><span class="dot" id="sdDotQq"></span>QQ 机器人：<b id="sdQq">检测中…</b></div>
+      <div><span class="dot" id="sdDotEn"></span>抢名额引擎：<b id="sdEn">未启动</b></div>
+      <div id="sdProfile" style="margin-top:2px"></div>
+    </div>
+  </aside>
+
+  <!-- ======================= 主区域 ======================= -->
+  <main>
+    <div class="topbar">
+      <div class="mobile-brand">⚡ 志愿突击</div>
+      <div class="pills">
+        <span class="pill" id="pillQq"><span class="dot" id="pillQqDot"></span>QQ 机器人 <b id="pillQqTxt">检测中</b></span>
+        <span class="pill" id="pillEngine"><span class="dot" id="pillEnDot"></span>引擎 <b id="pillEnTxt">未启动</b></span>
+        <span class="pill" id="pillJob" style="display:none"><span class="dot pulse" style="background:var(--accent)"></span><b id="pillJobTxt"></b></span>
+      </div>
+    </div>
+    <div class="jobbar" id="jobbar"><div class="spinner"></div><span id="jobText">任务执行中…</span></div>
+
+    <!-- ============ 仪表盘 ============ -->
+    <section id="tab-dash" class="tab active">
+      <div class="hero">
+        <div class="card hero-main">
+          <h1 id="heroTitle">准备好就开始抢名额 ⚡</h1>
+          <div class="desc" id="heroDesc">引擎会监听 QQ 群里别人发出的二维码图片：收到 → 解码 → 打开报名表单 → 自动填写 → 提交，全程不到 1 秒。</div>
+          <div class="hero-actions">
+            <button class="btn xl primary" id="btnToggleEngine">▶ 开始抢名额</button>
+            <button class="btn ghost" id="btnRestartEngine" title="重启引擎进程">↻ 重启引擎</button>
+            <div class="engine-state" id="engineState">未启动</div>
+          </div>
+          <div class="row" style="margin-top:16px" id="heroChips"></div>
+        </div>
+        <div class="grid c2" style="align-content:start">
+          <div class="card stat"><div class="k">累计处理条数</div><div class="v" id="stTotal">0</div></div>
+          <div class="card stat"><div class="k">提交成功</div><div class="v ok" id="stSuccess">0</div></div>
+          <div class="card stat"><div class="k">最近一次耗时</div><div class="v accent" id="stLast">—</div></div>
+          <div class="card stat"><div class="k">平均耗时</div><div class="v accent" id="stAvg">—</div></div>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:1.35fr 1fr" id="dashBottomGrid">
+        <div class="console">
+          <div class="console-head">🖥️ 实时日志 <span class="badge" id="wsBadge">连接中…</span><span class="spacer"></span>
+            <label class="switch"><input type="checkbox" id="logAuto" checked><i></i>自动滚动</label>
+            <button class="btn sm ghost" id="btnClearLog">清屏</button>
+          </div>
+          <div class="console-body" id="consoleBody"></div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <h2>🏁 最近结果 <button class="btn sm ghost" id="btnRefreshResults" style="margin-left:auto">刷新</button></h2>
+          <div id="resultList" style="max-height:430px;overflow:auto;margin-top:8px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 信息与配置 ============ -->
+    <section id="tab-config" class="tab">
+      <div class="card">
+        <h2>🧩 信息与配置 <span class="badge info" id="cfgPathBadge">config.yaml</span></h2>
+        <p class="sub">这里改的任何内容，点底部「保存并热重载」就会写入 <code>config.yaml</code>，正在运行的引擎自动重启并立刻生效。</p>
+        <div id="cfgWarnings"></div>
+      </div>
+
+      <div class="card">
+        <h2>👤 我的信息 <span class="hint">profile · 填表时自动填入的内容</span></h2>
+        <div class="form-grid" id="pfFields" style="margin-top:10px"></div>
+        <h3>自定义字段 <span class="hint">（如果表单里有 dorm / 校区 等其它字段，可在这里加）</span></h3>
+        <div id="pfExtra"></div>
+        <button class="btn sm" id="btnAddProfileField">＋ 添加自定义字段</button>
+      </div>
+
+      <div class="card">
+        <h2>🤖 QQ 监听设置 <span class="hint">qq</span></h2>
+        <div class="form-grid" id="qqFields" style="margin-top:10px"></div>
+        <div class="hint" style="margin-top:10px">监听的群在「👥 群组监听」页面用开关选择，这里不用手填。</div>
+      </div>
+
+      <div class="card">
+        <h2>🎚️ 选项偏好 <span class="hint">choice_rules · 单选 / 多选 / 下拉框怎么选，从上往下先命中先用</span></h2>
+        <div class="rule-row" style="color:var(--dim);font-size:12px;margin-bottom:8px">
+          <div>字段/题目匹配（正则）</div><div>优先选项关键词（逗号分隔）</div><div>多选</div><div>用资料里的字段</div><div></div>
+        </div>
+        <div id="choiceRules"></div>
+        <button class="btn sm" id="btnAddChoiceRule">＋ 添加一条规则</button>
+      </div>
+
+      <div class="card">
+        <h2>📝 填表行为 <span class="hint">fill</span></h2>
+        <div class="form-grid" id="fillFields" style="margin-top:10px"></div>
+        <div class="form-grid" id="fillTexts" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card">
+        <h2>🧬 高级 YAML <span class="hint">完整配置文件（含 match_rules / overrides 等高级字段）</span></h2>
+        <textarea id="rawYaml" spellcheck="false" style="min-height:360px;width:100%"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="btnSaveRaw">保存 YAML 并热重载</button>
+          <button class="btn" id="btnReloadRaw">重新载入</button>
+          <button class="btn ghost" id="btnRestoreBak">恢复上次备份</button>
+          <button class="btn ghost" id="btnDownloadCfg">下载 config.yaml</button>
+        </div>
+        <div id="rawMsg" class="hint" style="margin-top:8px"></div>
+      </div>
+
+      <div class="save-bar">
+        <span id="dirtyLabel" class="clean">● 配置已同步</span>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="btnResetCfg">放弃修改</button>
+        <button class="btn primary" id="btnSaveCfg">💾 保存并热重载</button>
+      </div>
+    </section>
+
+    <!-- ============ 账号登录 ============ -->
+    <section id="tab-account" class="tab">
+      <div class="card">
+        <h2>🔐 QQ 小号登录（NapCat）</h2>
+        <p class="sub">QQ 机器人通过 NapCat 接入。首次用手机 QQ 扫码登录小号，之后本机会记住它，可一键快速登录。</p>
+        <div class="row">
+          <button class="btn" id="btnQqRefresh">↻ 刷新状态</button>
+          <button class="btn" id="btnNapLaunch">🚀 启动 NapCat（需点 UAC「是」）</button>
+          <button class="btn" id="btnObTest">🔌 OneBot 连通测试</button>
+          <button class="btn ghost" id="btnOpenWebui">🌐 打开 NapCat WebUI</button>
+        </div>
+        <div class="grid c2" style="margin-top:16px">
+          <div id="qqKv" class="kv"></div>
+          <div id="qrArea" class="qr-box"></div>
+        </div>
+        <h3>快速登录（本机已记录过的账号）</h3>
+        <div id="quickList"></div>
+      </div>
+      <div class="card">
+        <h2>💬 微信登录 / 接入</h2>
+        <p class="sub">微信个人号没有官方开放接口，本软件用「微信消息 Webhook」接入各种微信机器人网关（Gewechat / WeChatFerry / Wechaty / 企业微信应用等），并支持抢报名结果实时推送到微信。</p>
+        <div class="row"><button class="btn" data-goto="wechat">前往「💬 微信接入」→</button></div>
+      </div>
+    </section>
+
+    <!-- ============ 群组监听 ============ -->
+    <section id="tab-groups" class="tab">
+      <div class="card">
+        <h2>👥 群组监听</h2>
+        <p class="sub">开关打开 = 只监听这个群里的二维码图片（写入 <code>qq.group_ids</code> 并自动热重载）。先把小号拉进志愿群，这里才会出现它。</p>
+        <div class="row" style="margin-bottom:12px">
+          <button class="btn" id="btnGroupsRefresh">↻ 刷新群列表</button>
+          <span class="hint" id="groupsHint"></span>
+        </div>
+        <div id="groupList"></div>
+      </div>
+    </section>
+
+    <!-- ============ 工具箱 ============ -->
+    <section id="tab-tools" class="tab">
+      <div class="card">
+        <h2><span class="ttl">🧰 工具箱</span> <span class="hint">所有常用工具一键调用，执行过程会同步显示在仪表盘实时日志里</span></h2>
+        <p class="sub">同一个时间只允许执行一个耗时任务；按钮点下去后下方会显示结果。</p>
+      </div>
+
+      <div class="grid c3">
+        <div class="card tool">
+          <div class="th"><div class="ic">📷</div>二维码解码</div>
+          <p>上传一张图片，识别里面的二维码内容和链接。</p>
+          <input type="file" id="qrDecFile" accept="image/*" class="hint">
+          <div class="act"><button class="btn sm primary" id="btnQrDec">解码图片</button></div>
+          <pre class="code" id="qrDecOut" style="display:none"></pre>
+        </div>
+
+        <div class="card tool">
+          <div class="th"><div class="ic">✨</div>生成二维码</div>
+          <p>把任意链接/文本变成二维码图片，可保存或直接拿去测试整条抢报名链路。</p>
+          <input type="text" id="qrMakeText" class="mono" placeholder="http://127.0.0.1:8765/form">
+          <div class="act">
+            <button class="btn sm primary" id="btnQrMake">生成二维码</button>
+            <button class="btn sm" id="btnQrMakeRun">用这张码走一遍抢报名</button>
+          </div>
+          <div id="qrMakeBox" style="display:none;text-align:center"><img id="qrMakeImg" style="width:190px;height:190px;background:#fff;border-radius:12px;padding:8px"></div>
+        </div>
+
+        <div class="card tool">
+          <div class="th"><div class="ic">🧪</div>离线自测（40 项）</div>
+          <p>不联网、不依赖 QQ，用本地模拟表单验证解码/填表/提交整条链路。</p>
+          <div class="act"><button class="btn sm" data-job="selftest-local">运行离线自测</button></div>
+        </div>
+
+        <div class="card tool">
+          <div class="th"><div class="ic">🤖</div>QQ 模拟自测（6 项）</div>
+          <p>启动一个假 OneBot 服务端，模拟群图片消息跑一遍 run 模式。</p>
+          <div class="act"><button class="btn sm" data-job="selftest-qq">运行 QQ 模拟自测</button></div>
+        </div>
+
+        <div class="card tool">
+          <div class="th"><div class="ic">🧾</div>本地模拟报名表</div>
+          <p>在 <span class="mono" id="mockUrlTxt">http://127.0.0.1:8765/form</span> 启动一张假的志愿报名表，用来安全演练。</p>
+          <div class="act">
+            <button class="btn sm primary" id="btnMockStart">启动</button>
+            <button class="btn sm" id="btnMockStop">停止</button>
+            <button class="btn sm ghost" id="btnMockSubs">查看收到的提交</button>
+            <a class="btn sm ghost" id="lnkMockOpen" target="_blank" rel="noopener">打开表单</a>
+          </div>
+        </div>
+
+        <div class="card tool">
+          <div class="th"><div class="ic">🔎</div>表单探测 probe</div>
+          <p>输入报名链接，探测页面控件并预览会自动填什么、点哪个提交按钮。</p>
+          <input type="text" id="probeUrl" class="mono" placeholder="https://www.wjx.cn/vm/xxxx.aspx">
+          <div class="act"><button class="btn sm primary" id="btnProbe">开始探测</button></div>
+        </div>
+
+        <div class="card tool">
+          <div class="th"><div class="ic">🖼️</div>单张二维码抢报名</div>
+          <p>手头已经有一张报名二维码图片（比如群里存的）？上传它直接跑完整流程。</p>
+          <input type="file" id="qrRunFile" accept="image/*" class="hint">
+          <div class="act"><button class="btn sm primary" id="btnQrRun">解码并抢报名</button></div>
+        </div>
+
+        <div class="card tool">
+          <div class="th"><div class="ic">🔗</div>直接链接抢报名</div>
+          <p>已经有报名链接（不用二维码）？贴进来直接填表提交。</p>
+          <input type="text" id="runUrl" class="mono" placeholder="https://...">
+          <div class="act"><button class="btn sm primary" id="btnRunUrl">开始抢报名</button></div>
+        </div>
+
+        <div class="card tool">
+          <div class="th"><div class="ic">📂</div>日志与数据</div>
+          <p>查看运行日志、下载提交结果明细。</p>
+          <div class="act">
+            <button class="btn sm" id="btnViewLog">查看 sniper.log 末尾</button>
+            <button class="btn sm" id="btnExportResults">导出 results.jsonl</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 微信接入 ============ -->
+    <section id="tab-wechat" class="tab">
+      <div class="card">
+        <h2>🔔 微信通知推送 <span class="hint">抢报名成功 / 失败时，实时推送到微信</span></h2>
+        <p class="sub">推荐使用「企业微信群机器人」：在企业微信群里添加群机器人，复制它的 Webhook 地址填到这里，报名结果会像这样发到群里：<code>✅ 志愿报名提交成功 …</code></p>
+        <div class="form-grid" style="margin-top:10px">
+          <label class="f"><span><b>开启微信通知</b></span>
+            <span class="switch"><input type="checkbox" id="wxNotifyEnabled"><i></i><span id="wxNotifyEnabledTxt">关闭</span></span>
+          </label>
+          <label class="f" style="grid-column:span 2"><span><b>通知 Webhook 地址</b>（企业微信群机器人 / 任意接受 {"msgtype":"text"} 的服务）</span>
+            <input type="text" id="wxNotifyUrl" class="mono" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...">
+          </label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="btnWxSaveNotify">保存通知设置</button>
+          <button class="btn" id="btnWxTestNotify">发送测试通知</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📥 微信图片消息 Webhook <span class="hint">把微信群里发的二维码图片转发进来抢报名</span></h2>
+        <p class="sub">任何能把微信群图片 POST 过来的微信机器人网关（Gewechat、WeChatFerry、Wechaty、企业微信应用回调、你自己的转发脚本…）都可以对接，效果和 QQ 群图片一模一样。</p>
+        <h3>① 你的专属回调地址</h3>
+        <div id="wxHookUrls"></div>
+        <h3>② 请求格式（三选一）</h3>
+        <pre class="code">POST /api/wechat/hook?secret=你的密钥
+Content-Type: application/json
+
+{ "image_base64": "iVBORw0KGgo...", "group": "软工241志愿群", "sender": "张三", "text": "志愿报名二维码" }
+
+—— 或者用图片 URL ——
+{ "image_url": "https://.../qr.png", "group": "群名", "sender": "张三" }
+
+—— 或者 multipart/form-data ——
+字段 image = 图片文件；group / sender / text 可选</pre>
+        <h3>③ 一条命令测试你的转发脚本能跑通</h3>
+        <pre class="code" id="wxCurlSample"></pre>
+        <h3>④ 面板一键测试整条微信链路</h3>
+        <p class="sub">把任意报名链接生成二维码，模拟“微信收到图片消息”走完整流程（需先启动本地模拟表单，或填你自己的链接）。</p>
+        <div class="row">
+          <input type="text" id="wxTestUrl" class="mono" style="max-width:420px" placeholder="http://127.0.0.1:8765/form">
+          <button class="btn primary" id="btnWxTestHook">一键测试微信链路</button>
+        </div>
+        <div class="tip" style="margin-top:14px">💡 说明：微信个人号协议（非官方接口）存在封号风险，请用小号；企业微信 / 公众号 / 客服消息走官方 Webhook 更稳。本软件不内置任何破解版微信协议。</div>
+      </div>
+    </section>
+
+    <!-- ============ 使用教程 ============ -->
+    <section id="tab-guide" class="tab">
+      <div class="card">
+        <h2>📖 使用教程 <span class="hint">跟着走 6 步，零基础也能用</span></h2>
+        <p class="sub">遇到任何问题，先看下面「常见问题」；每条命令都可以点右上角复制。</p>
+      </div>
+
+      <details class="step" open>
+        <summary><span class="num">1</span>认识这个软件（30 秒看懂）</summary>
+        <div class="body">
+          它由两部分组成：<b>面板</b>（你现在看到的界面，负责配置和点按钮）+ <b>引擎</b>（真正干活的程序：监听 QQ 群 → 收二维码图片 → 解码 → 打开报名表 → 自动填写 → 提交）。
+          <ul>
+            <li>在电脑上双击 <b>启动面板.bat</b> 会打开这个面板窗口；关掉窗口 = 面板停止。</li>
+            <li>在面板里点「▶ 开始抢名额」，引擎才开始监听 QQ 群；点「■ 停止」才会停。</li>
+            <li>手机上（Android / iOS）用浏览器扫「设置 → 手机访问」里的二维码即可打开同一个面板，可“添加到主屏幕”当 App 用。</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="step">
+        <summary><span class="num">2</span>首次安装依赖（已装过可跳过）</summary>
+        <div class="body">
+          在项目目录 <span class="mono">qq-volunteer-sniper</span> 下双击 <b>安装依赖.bat</b>，或手动执行：
+          <pre class="code">cd qq-volunteer-sniper
+python -m pip install -r requirements.txt qrcode<button class="btn sm copy" data-copy="pip install -r requirements.txt qrcode">复制</button></pre>
+          只需要 Python 3.10+（实测 3.13）与系统自带的 Chrome / Edge 浏览器。
+        </div>
+      </details>
+
+      <details class="step">
+        <summary><span class="num">3</span>登录 QQ 小号（机器人）</summary>
+        <div class="body">
+          <ol>
+            <li>到「🔐 账号登录」页面，如果 NapCat 没启动，点 <b>🚀 启动 NapCat</b>（会弹 UAC，请点「是」）。</li>
+            <li>页面会出现二维码。用<b>手机 QQ 的小号</b>扫码 → 手机上点「确认登录」。</li>
+            <li>看到「OneBot 在线 / 已登录」变绿即可。之后再来这里，直接点「快速登录」就行，不用再扫。</li>
+          </ol>
+          <div class="tip warn">注意：电脑上正在运行的桌面 QQ 会和 NapCat 抢同一个 QQ 进程，登录前请先完全退出桌面 QQ；NapCat 运行期间也不要在桌面登录其它 QQ 号。</div>
+        </div>
+      </details>
+
+      <details class="step">
+        <summary><span class="num">4</span>填写我的信息与偏好</summary>
+        <div class="body">
+          到「🧩 信息与配置」：填好姓名、学号、手机号、班级等；在「选项偏好」里把【时段/日期/校区】等关键词改成你真正想抢的（比如把「周一、周二」改成「周三」，把「上午」改成「下午」）。改完点底部 <b>💾 保存并热重载</b>，正在跑的引擎会立刻用新配置重启。
+        </div>
+      </details>
+
+      <details class="step">
+        <summary><span class="num">5</span>把小号拉进志愿群并勾选监听</summary>
+        <div class="body">
+          <ol>
+            <li>用你主号（手机 QQ）把机器人小号拉进学校的志愿群。</li>
+            <li>回到「👥 群组监听」点「刷新群列表」，找到那个群，把右边的开关打开（只勾志愿群，别把别的群也打开）。</li>
+            <li>没有 QQ 群也能用：把群里的二维码图片存下来，用「🧰 工具箱 → 单张二维码抢报名」或「网页版文件监听」。</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="step">
+        <summary><span class="num">6</span>先演练一遍，再正式开抢</summary>
+        <div class="body">
+          <ol>
+            <li>「🧰 工具箱」→ 本地模拟报名表 → 点「启动」；</li>
+            <li>点「生成二维码」，内容填 <span class="mono">http://127.0.0.1:8765/form</span>，再点「用这张码走一遍抢报名」；</li>
+            <li>看到 <span class="mono">✔ 提交成功</span> 就说明整条链路没问题；也可以点「查看收到的提交」核对填的内容对不对。</li>
+            <li>正式场景：<b>提前 5 分钟</b>到「🎯 仪表盘」点「▶ 开始抢名额」，看到日志出现 <span class="mono">✔ 已连接 QQ 机器人 … 等待群消息中</span> 就等群里发二维码了。</li>
+          </ol>
+          <div class="tip">想更稳：把「填表行为 → 无头模式」保持开启（速度快）；电脑别休眠、别断网；关闭占用网速的下载。</div>
+        </div>
+      </details>
+
+      <details class="step">
+        <summary><span class="num">7</span>手机（Android）当客户端用</summary>
+        <div class="body">
+          <ol>
+            <li>让手机和电脑连同一个 WiFi；到「⚙️ 设置 → 手机访问」用手机扫描二维码（自动带上访问令牌）。</li>
+            <li>手机浏览器打开后，右上角菜单 → <b>添加到主屏幕</b> → 桌面出现「志愿突击」图标，点开就是全屏 App 体验（PWA，已自带离线壳与图标）。</li>
+            <li>不在同一 WiFi 时：把电脑端口映射到公网，或用内网穿透工具把本机端口暴露出去，手机用公网地址 <span class="mono">http://公网地址:端口/?token=令牌</span> 访问即可（务必保留令牌）。</li>
+            <li>手机端可以看实时日志、开关引擎、改配置；真正执行填表的是电脑上的引擎，所以电脑要开着。</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="step">
+        <summary><span class="num">8</span>接入微信（图片消息 / 结果通知）</summary>
+        <div class="body">
+          <ul>
+            <li><b>通知</b>：企业微信群 → 群机器人 → 复制 Webhook 地址 → 填到「💬 微信接入 → 微信通知推送」→ 保存并测试。之后每次提交成功/失败都会发到微信群。</li>
+            <li><b>收图</b>：用任意微信机器人网关（Gewechat / WeChatFerry / Wechaty / 企业微信应用回调等）收到群图片后，POST 到面板的 <span class="mono">/api/wechat/hook?secret=…</span>，格式见「微信接入」页。也可以写个 5 行转发脚本，用页面上的示例命令直接测。</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="step">
+        <summary><span class="num">9</span>常见问题 FAQ</summary>
+        <div class="body">
+          <ul>
+            <li><b>QQ 启动报「文件已损坏，请重新安装」？</b> 是 QQ 版本太新，NapCat 只适配到 QQ 9.9.36-53644，装回该版本即可。</li>
+            <li><b>小号密码/短信登录提示“账号存在安全风险”？</b> 新注册小号会被风控，只能用手机 QQ 扫码登录。</li>
+            <li><b>扫码后一直“等待扫码”？</b> 二维码约 2 分钟过期，点「换一张二维码」重新扫。</li>
+            <li><b>引擎启动失败 / 一直重连？</b> 检查 NapCat 是否已登录、OneBot WS 是否在 3001 端口、配置里的 token 是否和 NapCat 一致（账号登录页 → OneBot 连通测试）。</li>
+            <li><b>表单填不上或选错？</b> 用「工具箱 → 表单探测 probe」看字段匹配报告，再调整「选项偏好」或高级 YAML 里的 overrides。</li>
+            <li><b>提示名额已满 / 已截止？</b> 引擎会记录为 closed 并释放去重，老师重发新二维码时还能再抢。</li>
+            <li><b>手机打不开面板？</b> 确认同一 WiFi、电脑防火墙允许 Python 入站，或用「设置」里的多个地址逐个试。</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <!-- ============ 设置 ============ -->
+    <section id="tab-settings" class="tab">
+      <div class="card">
+        <h2>📱 手机访问 / 联网使用</h2>
+        <p class="sub">手机与电脑在同一 WiFi 时，扫描二维码或复制链接即可在手机浏览器打开面板（链接里已包含访问令牌）。</p>
+        <div class="qr-box">
+          <div class="qr-frame"><img id="phoneQr" alt="手机访问二维码"></div>
+          <div class="qr-info">
+            <div id="lanUrls"></div>
+            <div class="hint">手机浏览器菜单 →「添加到主屏幕」即可像 App 一样使用（Android / iOS 通用）。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🛠️ 面板与组件设置 <span class="hint">保存在 gui/settings.yaml</span></h2>
+        <h3>面板服务（修改后需重启面板生效）</h3>
+        <div class="form-grid">
+          <label class="f"><span><b>监听地址</b></span><input type="text" id="setHost" class="mono"></label>
+          <label class="f"><span><b>端口</b></span><input type="number" id="setPort"></label>
+          <label class="f"><span><b>启动时自动打开窗口</b></span><span class="switch"><input type="checkbox" id="setOpen"><i></i></span></label>
+        </div>
+        <h3>NapCat（QQ 机器人）</h3>
+        <div class="form-grid">
+          <label class="f" style="grid-column:span 2"><span><b>NapCat 目录</b></span><input type="text" id="setNapDir" class="mono"></label>
+          <label class="f"><span><b>小号 QQ（快速登录用）</b></span><input type="text" id="setNapUin" class="mono"></label>
+          <label class="f" style="grid-column:span 3"><span><b>启动脚本（.bat）</b></span><input type="text" id="setNapLauncher" class="mono"></label>
+        </div>
+        <h3>本地模拟表单</h3>
+        <div class="form-grid">
+          <label class="f"><span><b>端口</b></span><input type="number" id="setMockPort"></label>
+        </div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="btnSaveSettings">保存设置</button></div>
+      </div>
+
+      <div class="card">
+        <h2>🔑 访问令牌与关于</h2>
+        <div class="kv">
+          <div class="k">访问令牌</div><div class="v mono" id="aboutToken"></div>
+          <div class="k">配置文件</div><div class="v mono" id="aboutCfg"></div>
+          <div class="k">服务目录</div><div class="v mono" id="aboutRoot"></div>
+        </div>
+        <p class="hint" style="margin-top:10px">本机（127.0.0.1）访问免令牌；局域网或公网访问需要令牌（扫码链接自动携带）。请勿把令牌发给陌生人。</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-head"><span id="modalTitle">标题</span><span class="spacer"></span><button class="btn sm ghost" id="modalClose">✕ 关闭</button></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+<div id="toastBox"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
