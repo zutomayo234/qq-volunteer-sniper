@@ -3,7 +3,7 @@
 > 监听 QQ 群消息 → 发现报名二维码 → 本地解码 → 浏览器自动填写你的信息 → 自动提交 → 判定结果。
 > 参考了开源社区 `qgroup-wjx-filler`、`VolunteerScript`、`wpssubmit` 等同类项目的思路，基于 **OneBot 11（NapCatQQ）+ Playwright** 重写，字段匹配更通用、速度更快、结果判定更可靠。
 
-> 🌐 **开源仓库**：<https://github.com/zutomayo234/qq-volunteer-sniper> —— 不想装 Git 的话，直接到仓库的 **Releases** 页下载 `志愿突击-PC便携版-v1.1.0.zip`（Windows 一键包）或 `志愿突击-v1.1.0.apk`（Android 客户端）即可。
+> 🌐 **开源仓库**：<https://github.com/zutomayo234/qq-volunteer-sniper> —— 不想装 Git 的话，直接到仓库的 **Releases** 页下载 `VolunteerSniper-PC-Portable-v1.1.0.zip`（Windows 一键包，解压出「志愿突击」文件夹）或 `VolunteerSniper-v1.1.0.apk`（Android 客户端）即可。
 
 > ⚠️ **使用前请确认**：仅用于**你自己的账号、你自己的真实信息、个人报名**；遵守学校与报名平台的规则；不要多账号批量刷、不要恶意占名额、不要影响他人正常报名。脚本不绕过验证码/登录/风控。是否允许自动化请先确认学校态度，产生的一切后果由使用者自负。
 
@@ -45,7 +45,7 @@
 
 ### 0.3b 📱 Android 原生 APK 客户端（`志愿突击-v1.1.0.apk`）
 
-想要真正的 App 图标、不用每次开浏览器：把项目根目录（或 `dist/`，或 GitHub Releases）里的 **`志愿突击-v1.1.0.apk`**（已签名，Android 7.0+）发到手机安装即可（首次需在系统里允许“安装未知来源应用”）。
+想要真正的 App 图标、不用每次开浏览器：把项目根目录 / `dist/` 里的 **`志愿突击-v1.1.0.apk`**（GitHub Releases 页附件名为 **`VolunteerSniper-v1.1.0.apk`**，约 57 KB，已签名，Android 7.0+）发到手机安装即可（首次需在系统里允许“安装未知来源应用”）。
 
 - **首次打开**会先显示连接引导页并自动弹出「服务器地址」对话框：把电脑面板「设置 → 手机访问」里带 token 的完整链接（形如 `http://192.168.1.100:8788/?token=xxxxxxxx`）粘贴进去，点「连接」即可（自动补全 `http://`）。之后想换地址：右上角 **⋮ → 服务器地址…**。
 - APK 是**完全通用**的：默认地址 `DEFAULT_URL` 留空、不内置任何人的 IP/令牌；如果想把固定地址预置给团队，改 `MainActivity.java` 里的 `DEFAULT_URL` 重新打包即可（对话框会自动出现「恢复默认」按钮）。
@@ -73,7 +73,7 @@
 4. 跨网络访问：用 cpolar / SakuraFRP / frp / Cloudflare Tunnel 把 8788 映射到公网，其他电脑用公网地址 + 同一 token 打开。
 
 **方式 B：把整套软件装到另一台 Windows 电脑上**
-1. 运行 `python tools/make_release.py` 生成 **`dist/志愿突击-PC便携版-v1.1.0.zip`**（约 250 KB；打包前会自动做隐私扫描，若发现真实手机号/学号/QQ/令牌会中止，且不包含你的 `config.yaml`、`settings.yaml`、`.app_token`、签名密钥、日志等个人数据）。
+1. 运行 `python tools/make_release.py` 生成 **`dist/志愿突击-PC便携版-v1.1.0.zip`**（约 240 KB；GitHub Releases 上的同名内容附件为 `VolunteerSniper-PC-Portable-v1.1.0.zip`；打包前会自动做隐私扫描——你自己的真实信息放在 `tools/.privacy_words.txt` 本地词表里（已被 `.gitignore` 忽略），再叠加手机号/18 位学号/32 位令牌正则——命中即中止，且不包含你的 `config.yaml`、`settings.yaml`、`.app_token`、签名密钥、日志等个人数据）。
 2. 把 zip 发给另一台电脑，解压后双击 **`使用说明-先看我.txt`** 照着做即可。核心只有一步：双击 **`启动面板.bat`**——
    - 首次会自动建 `.venv` 并安装依赖（官方源失败自动切清华 / 阿里云镜像；本机用无依赖的 Python 3.11 实测 ~3 分钟装完并能启动）；
    - 电脑没有 Python 时会尝试 `winget` 自动装 Python 3.12，失败则提示去 python.org 安装；
